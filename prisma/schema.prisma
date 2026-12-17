@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum Choice {
+  A
+  B
+  C
+  D
+}
+
+enum Status {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Subject {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  exams       Exam[]
+}
+
+model Exam {
+  id           String     @id @default(cuid())
+  subjectId    String
+  subject      Subject    @relation(fields: [subjectId], references: [id])
+  title        String
+  year         Int?
+  durationMin  Int        @default(60)
+  passingScore Int        @default(70)
+  createdAt    DateTime   @default(now())
+  questions    Question[]
+  attempts     Attempt[]
+
+  @@unique([subjectId, title])
+}
+
+model Question {
+  id            String          @id @default(cuid())
+  examId        String
+  exam          Exam            @relation(fields: [examId], references: [id])
+  orderIndex    Int
+  content       String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctOption Choice
+  explanation   String
+  categoryTag   String?
+  answers       AttemptAnswer[]
+
+  @@unique([examId, orderIndex])
+}
+
+model Attempt {
+  id             String          @id @default(cuid())
+  examId         String
+  exam           Exam            @relation(fields: [examId], references: [id])
+  status         Status          @default(IN_PROGRESS)
+  score          Float?
+  totalQuestions Int
+  correctCount   Int             @default(0)
+  startedAt      DateTime        @default(now())
+  submittedAt    DateTime?
+  answers        AttemptAnswer[]
+}
+
+model AttemptAnswer {
+  id             String   @id @default(cuid())
+  attemptId      String
+  attempt        Attempt  @relation(fields: [attemptId], references: [id])
+  questionId     String
+  question       Question @relation(fields: [questionId], references: [id])
+  selectedOption Choice?
+  isCorrect      Boolean?
+  isBookmarked   Boolean  @default(false)
+
+  @@unique([attemptId, questionId])
+  @@index([isBookmarked, questionId])
+}
